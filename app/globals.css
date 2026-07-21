@@ -65,3 +65,99 @@
 /* Honest scope labels for simulated learning tools */
 .simulation-notice{max-width:1120px;margin:-12px auto 24px;display:flex;align-items:flex-start;gap:10px;border:1px solid #c7d4c5;border-radius:10px;background:#f8fbf6;color:#3e5546;padding:12px 15px}.simulation-notice>span{flex:0 0 auto;color:#23643d;font-size:17px}.simulation-notice p{margin:0;font-size:12px;line-height:1.55}.simulation-notice strong{color:#173f2d}.visual-lab>.simulation-notice{max-width:950px}.chatbot-lab>.simulation-notice{max-width:1250px;background:#164936;border-color:#39705a;color:#d4e2d9}.chatbot-lab>.simulation-notice>span,.chatbot-lab>.simulation-notice strong{color:#fff}.api-lab>.simulation-notice{max-width:1380px}.a11y-lab>.simulation-notice{max-width:1120px}
 @media(max-width:680px){.simulation-notice{margin-top:-8px}}
+
+/* Responsive PetalCart header — keeps navigation and account controls separate. */
+.site-header {
+  height: auto;
+  min-height: 104px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(20px, 3vw, 52px);
+  padding: 16px clamp(20px, 4vw, 64px);
+}
+
+.site-header .brand,
+.site-header nav,
+.header-controls {
+  min-width: 0;
+}
+
+.site-header nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 2vw, 34px);
+}
+
+.site-header nav a,
+.site-header button {
+  white-space: nowrap;
+}
+
+.site-header nav a {
+  font-size: clamp(13px, .9vw, 16px);
+}
+
+.header-controls {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+@media (max-width: 1500px) {
+  .site-header {
+    grid-template-columns: auto 1fr;
+    row-gap: 12px;
+  }
+
+  .site-header nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+
+  .header-controls {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 1050px) {
+  .site-header {
+    min-height: 92px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 18px;
+  }
+
+  .site-header nav {
+    display: none;
+  }
+
+  .header-controls {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .site-header .brand strong {
+    font-size: 30px;
+  }
+
+  .site-header .brand-mark {
+    width: 34px;
+    height: 42px;
+  }
+
+  .header-actions button {
+    padding: 7px;
+  }
+
+  .auth-actions button {
+    min-height: 32px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+}
