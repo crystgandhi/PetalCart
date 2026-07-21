@@ -1,12 +1,44 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import AdvancedLabNav from "./components/AdvancedLabNav";
 import ScenarioGrid from "./components/ScenarioGrid";
 import SimulationNotice from "./components/SimulationNotice";
 
 type Order = { id: string; customer: string; bouquet: string; total: number; status: string };
 type CartItem = { id: string; name: string; price: number; icon: string; qty: number };
+type SignupErrors = Partial<Record<"name" | "email" | "password" | "confirmPassword", string>>;
+type LoginErrors = Partial<Record<"email" | "password", string>>;
+type StoredUser = { id: string; name: string; email: string; passwordHash: string; createdAt: string };
+type SessionUser = Pick<StoredUser, "id" | "name" | "email">;
+
+const USERS_STORAGE_KEY = "petalcart-users";
+const SESSION_STORAGE_KEY = "petalcart-session";
+
+const readStoredUsers = (): StoredUser[] => {
+  try {
+    const value = window.localStorage.getItem(USERS_STORAGE_KEY);
+    return value ? JSON.parse(value) as StoredUser[] : [];
+  } catch {
+    return [];
+  }
+};
+
+const hashPassword = async (password: string) => {
+  const bytes = new TextEncoder().encode(password);
+  const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+};
+
+const readSession = (): SessionUser | null => {
+  try {
+    const value = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    return value ? JSON.parse(value) as SessionUser : null;
+  } catch {
+    return null;
+  }
+};
 
 const initialOrders: Order[] = [
   { id: "FL-1042", customer: "Maya Chen", bouquet: "Coral Charm", total: 59, status: "Ready" },
@@ -16,18 +48,18 @@ const initialOrders: Order[] = [
 ];
 
 const flowers = [
-  { id: "coral-charm", name: "Coral Charm", type: "Roses", price: 59, icon: "🌹", color: "coral", stock: "In stock" },
+  { id: "coral-charm", name: "Coral Charm", type: "Roses", price: 59, icon: "🌹", color: "coral", stock: "In stock", image: "/products/coral-charm.webp", imageAlt: "Coral-peach roses, ranunculus, and blush lisianthus in a glass vase" },
   { id: "ivory-meadow", name: "Ivory Meadow", type: "Mixed", price: 48, icon: "🤍", color: "ivory", stock: "In stock" },
   { id: "peony-cloud", name: "Peony Cloud", type: "Peonies", price: 64, icon: "🌸", color: "blush", stock: "Only 4 left" },
   { id: "sunlit-day", name: "Sunlit Day", type: "Sunflowers", price: 45, icon: "🌻", color: "gold", stock: "In stock" },
-  { id: "lavender-dream", name: "Lavender Dream", type: "Lavender", price: 52, icon: "🪻", color: "lavender", stock: "In stock" },
+  { id: "lavender-dream", name: "Lavender Dream", type: "Lavender", price: 52, icon: "🪻", color: "lavender", stock: "In stock", image: "/products/lavender-dream.webp", imageAlt: "Purple lavender, lilac stock, and violet lisianthus in a glass vase" },
   { id: "tulip-morning", name: "Tulip Morning", type: "Tulips", price: 42, icon: "🌷", color: "pink", stock: "Only 2 left" },
   { id: "orchid-elegance", name: "Orchid Elegance", type: "Orchids", price: 78, icon: "🌺", color: "orchid", stock: "In stock" },
-  { id: "lily-serenity", name: "Lily Serenity", type: "Lilies", price: 56, icon: "⚜", color: "sage", stock: "In stock" },
-  { id: "rose-reverie", name: "Rose Reverie", type: "Roses", price: 86, icon: "🌹", color: "red", stock: "Only 3 left" },
+  { id: "lily-serenity", name: "Lily Serenity", type: "Lilies", price: 56, icon: "⚜", color: "sage", stock: "In stock", image: "/products/lily-serenity.webp", imageAlt: "Open white lilies, lily buds, cream roses, and green foliage in a glass vase" },
+  { id: "rose-reverie", name: "Rose Reverie", type: "Roses", price: 86, icon: "🌹", color: "red", stock: "Only 3 left", image: "/products/rose-reverie.webp", imageAlt: "Deep crimson and burgundy roses with dark green foliage in a glass vase" },
   { id: "daisy-delight", name: "Daisy Delight", type: "Daisies", price: 38, icon: "🌼", color: "yellow", stock: "In stock" },
   { id: "wildflower-notes", name: "Wildflower Notes", type: "Mixed", price: 49, icon: "💐", color: "wild", stock: "In stock" },
-  { id: "garden-glow", name: "Garden Glow", type: "Mixed", price: 72, icon: "🏵", color: "green", stock: "In stock" },
+  { id: "garden-glow", name: "Garden Glow", type: "Mixed", price: 72, icon: "🏵", color: "green", stock: "In stock", image: "/products/garden-glow.webp", imageAlt: "Golden ranunculus, peach dahlias, cream daisies, and garden greenery in a glass vase" },
 ];
 
 const chatbotTests = [
@@ -86,35 +118,118 @@ export default function Home() {
   const [apiElapsed, setApiElapsed] = useState(0);
   const [a11yMode, setA11yMode] = useState("none");
   const [a11yRan, setA11yRan] = useState(false);
+  const [signupOpen, setSignupOpen] = useState(false);
+  const [signupErrors, setSignupErrors] = useState<SignupErrors>({});
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginErrors, setLoginErrors] = useState<LoginErrors>({});
+  const [currentUser, setCurrentUser] = useState<SessionUser | null>(null);
   const apiTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
 
   const showToast = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2600); };
   const cancelApiTimer = () => { if(apiTimer.current!==null){window.clearTimeout(apiTimer.current);apiTimer.current=null;} };
   useEffect(() => () => cancelApiTimer(), []);
   useEffect(() => { if(apiStatus==="idle")cancelApiTimer(); }, [apiStatus]);
+  useEffect(() => { setCurrentUser(readSession()); }, []);
+  useEffect(() => { if(checkoutOpen&&!currentUser){setCheckoutOpen(false);setCartOpen(false);setLoginErrors({});setLoginOpen(true);showToast("Please log in to continue to checkout");} }, [checkoutOpen,currentUser]);
   const cartCount = cartItems.reduce((sum,item)=>sum+item.qty,0);
   const cartSubtotal = cartItems.reduce((sum,item)=>sum+item.price*item.qty,0);
   const addToCart = (item: Omit<CartItem,"qty">) => { setCartItems(items=>{ const found=items.find(i=>i.id===item.id); return found?items.map(i=>i.id===item.id?{...i,qty:i.qty+1}:i):[...items,{...item,qty:1}]; }); showToast(`${item.name} added to cart`); };
   const changeQty = (id:string,change:number) => setCartItems(items=>items.map(i=>i.id===id?{...i,qty:i.qty+change}:i).filter(i=>i.qty>0));
   const backToProducts = () => { setSelectedProduct(null); window.setTimeout(()=>document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}),0); };
   const openSearch = () => { setSelectedProduct(null); window.setTimeout(()=>{document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}); (document.querySelector('[data-testid="product-search"]') as HTMLInputElement|null)?.focus();},0); };
+  const requestLogin = (message: string) => { setLoginErrors({}); setLoginOpen(true); showToast(message); };
+  const openWishlist = () => { if(!currentUser){requestLogin("Please log in to view your wishlist");return;} setWishlistOpen(true); };
   const openWishlistCartLab = () => { setSelectedProduct(null); window.setTimeout(()=>document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}),0); showToast("Select a green heart or add a flower, then open Wishlist or Cart"); };
-  const openCheckoutWizard = () => { if(cartItems.length===0)setCartItems([{id:flowers[0].id,name:flowers[0].name,price:flowers[0].price,icon:flowers[0].icon,qty:1}]); setCartOpen(false); setCheckoutOpen(true); setOrderPlaced(false); showToast("Sample bouquet added for checkout practice"); };
+  const openCheckoutWizard = () => { if(!currentUser){requestLogin("Please log in to continue to checkout");return;} if(cartItems.length===0)setCartItems([{id:flowers[0].id,name:flowers[0].name,price:flowers[0].price,icon:flowers[0].icon,qty:1}]); setCartOpen(false); setCheckoutOpen(true); setOrderPlaced(false); showToast("Sample bouquet added for checkout practice"); };
   const runApiSimulation = () => { cancelApiTimer(); setApiStatus("loading"); setApiElapsed(0); const mode=apiMode; const delay=mode==="delayed"?2200:650; apiTimer.current=window.setTimeout(()=>{setApiStatus(mode==="delayed"?"success":mode);setApiElapsed(delay);apiTimer.current=null;},delay); };
-  const toggleWishlist = (id:string,name:string) => { const removing=wishlist.includes(id); setWishlist(items=>removing?items.filter(x=>x!==id):[...items,id]); showToast(removing?`${name} removed from wishlist`:`${name} saved to wishlist`); };
+  const toggleWishlist = (id:string,name:string) => { if(!currentUser){requestLogin("Please log in to save flowers to your wishlist");return;} const removing=wishlist.includes(id); setWishlist(items=>removing?items.filter(x=>x!==id):[...items,id]); showToast(removing?`${name} removed from wishlist`:`${name} saved to wishlist`); };
   const applyPromo = () => { const valid=promoCode.trim().toUpperCase()==="BLOOM20"; setPromoApplied(valid); showToast(valid?"BLOOM20 applied — 20% off":"Promo code is not valid"); };
   const triggerBug = () => { const reports:Record<string,{title:string;expected:string;actual:string;steps:string}>={"cart-total":{title:"Cart subtotal does not update after increasing quantity",expected:"The cart subtotal should change from $59.00 to $118.00 when the quantity is increased from 1 to 2.",actual:"The quantity changes to 2, but the subtotal remains $59.00.",steps:"1. Open Shop Flowers\n2. Add Coral Charm to the cart\n3. Open View Cart\n4. Increase the quantity from 1 to 2\n5. Observe the subtotal"},"promo-code":{title:"Valid BLOOM20 promo code does not reduce checkout total",expected:"Applying BLOOM20 should reduce the order total by 20%.",actual:"A success message appears, but the checkout total remains unchanged.",steps:"1. Add any flower to the cart\n2. Proceed to checkout\n3. Enter BLOOM20 in the promo field\n4. Select Apply\n5. Observe the final total"},"wishlist-loss":{title:"Wishlist selection disappears after viewing product details",expected:"The selected flower should remain saved in the wishlist after navigating to and from product details.",actual:"The green wishlist heart becomes unselected after returning to the product list.",steps:"1. Select the heart on Peony Cloud\n2. Verify the heart turns green\n3. Select View details\n4. Select Back to Product List\n5. Observe the wishlist heart"}}; const r=reports[bugScenario]; setBugTriggered(true);setBugTitle(r.title);setBugExpected(r.expected);setBugActual(r.actual);setBugSteps(r.steps);showToast("Bug reproduced — now document your findings"); };
   const reset = () => { setDelivery("standard"); setFile(""); setSortAsc(true); setOrders(initialOrders); setSelectedOrder(null); setCartItems([]); setCartOpen(false); setWishlist([]); setWishlistOpen(false); setCheckoutOpen(false); setPromoCode(""); setPromoApplied(false); setOrderPlaced(false); setProductSearch(""); setFlowerType("All"); setSelectedProduct(null); setVisualVariant("spacing"); setVisualCompared(false); setVisualOverlay(false); setChatbotCase("delivery"); setChatbotFailure(false); setChatbotRan(false); setApiMode("success"); setApiStatus("idle"); setApiElapsed(0); setA11yMode("none"); setA11yRan(false); setMessages(["Hi! I’m Flora. Ask about bouquets, delivery, returns, or discounts."]); showToast("Sandbox reset successfully"); };
   const sortOrders = () => { const next = !sortAsc; setSortAsc(next); setOrders([...orders].sort((a,b) => next ? a.total-b.total : b.total-a.total)); };
   const download = () => { const csv = "Order,Customer,Bouquet,Total,Status\n" + orders.map(o => `${o.id},${o.customer},${o.bouquet},${o.total},${o.status}`).join("\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="petalcart-orders.csv"; a.click(); URL.revokeObjectURL(a.href); showToast("Order report downloaded"); };
   const sendChat = () => { const q=chatText.trim(); if(!q)return; const lower=q.toLowerCase(); let answer="I can help with bouquets, delivery, returns, and discount codes."; if(lower.includes("deliver")) answer="Standard delivery is free over $45. Express delivery arrives the next day."; else if(lower.includes("return")) answer="Freshness issues can be reported within 48 hours for a replacement."; else if(lower.includes("discount")||lower.includes("code")) answer="Try exploring the Shadow DOM lab for a hidden flower code."; else if(lower.includes("bouquet")||lower.includes("flower")) answer="Coral Charm is our bestseller: roses, ranunculus, lisianthus, and eucalyptus."; setMessages(m=>[...m, q, answer]); setChatText(""); };
+  const submitSignup = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const name = String(form.get("name") || "").trim();
+    const email = String(form.get("email") || "").trim();
+    const password = String(form.get("password") || "");
+    const confirmPassword = String(form.get("confirmPassword") || "");
+    const errors: SignupErrors = {};
+    if (!name) errors.name = "Full name is required.";
+    else if (name.length < 2) errors.name = "Enter at least 2 characters.";
+    if (!email) errors.email = "Email address is required.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address.";
+    if (!password) errors.password = "Password is required.";
+    else if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) errors.password = "Use 8+ characters with uppercase, lowercase, and a number.";
+    if (!confirmPassword) errors.confirmPassword = "Please confirm your password.";
+    else if (password !== confirmPassword) errors.confirmPassword = "Passwords do not match.";
+    const normalizedEmail = email.toLowerCase();
+    const users = readStoredUsers();
+    if (!errors.email && users.some(user => user.email === normalizedEmail)) errors.email = "An account with this email already exists.";
+    setSignupErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+    const user: StoredUser = {
+      id: window.crypto.randomUUID(),
+      name,
+      email: normalizedEmail,
+      passwordHash: await hashPassword(password),
+      createdAt: new Date().toISOString(),
+    };
+    window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify([...users, user]));
+    formElement.reset();
+    setSignupOpen(false);
+    showToast("Account created successfully — you can now log in");
+  };
+  const submitLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") || "").trim().toLowerCase();
+    const password = String(form.get("password") || "");
+    const errors: LoginErrors = {};
+    if (!email) errors.email = "Email address is required.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address.";
+    if (!password) errors.password = "Password is required.";
+    if (Object.keys(errors).length > 0) {
+      setLoginErrors(errors);
+      return;
+    }
+    const user = readStoredUsers().find(account => account.email === email);
+    if (!user) {
+      setLoginErrors({ email: "No account was found for this email." });
+      return;
+    }
+    const passwordHash = await hashPassword(password);
+    if (passwordHash !== user.passwordHash) {
+      setLoginErrors({ password: "Incorrect password. Please try again." });
+      return;
+    }
+    const sessionUser: SessionUser = { id: user.id, name: user.name, email: user.email };
+    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionUser));
+    setCurrentUser(sessionUser);
+    setLoginErrors({});
+    setLoginOpen(false);
+    showToast(`Welcome back, ${user.name}!`);
+  };
+  const logout = () => {
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    setCurrentUser(null);
+    showToast("You have logged out successfully");
+  };
 
   return <main>
     <div className="announcement"><span>⚗</span> Welcome to PetalCart Automation Lab — a safe sandbox to practice, test, and perfect.<button onClick={reset} data-testid="reset-sandbox">↻ Reset sandbox</button></div>
     <header className="site-header">
       <a className="brand" href="#top" aria-label="PetalCart home"><span className="brand-mark">⚗</span><span><strong>PetalCart</strong><small>Automation Lab</small></span></a>
       <nav aria-label="Primary navigation"><a href="#catalog">Shop Flowers</a><a href="#labs">Practice Lab</a><a href="#bug-lab">Create Bug</a><a href="#scenarios">Test Scenarios</a><a href="#guide">Guide</a></nav>
-      <div className="header-actions"><button onClick={openSearch} aria-label="Search flowers" data-testid="header-search">⌕ <span>Search</span></button><button onClick={()=>setWishlistOpen(true)} aria-label={`View wishlist with ${wishlist.length} items`} data-testid="view-wishlist">♥ <span>Wishlist ({wishlist.length})</span></button><button onClick={()=>setCartOpen(true)} aria-label={`View cart with ${cartCount} items`} data-testid="view-cart">🛒 <span>Cart ({cartCount})</span></button></div>
+      <div className="header-controls">
+        <div className="auth-actions" aria-label="Account actions">
+          {currentUser?<><span className="user-greeting" data-testid="user-greeting" title={currentUser.email}>Hi, {currentUser.name}</span><button className="login-action logout-action" type="button" onClick={logout} data-testid="logout">Logout</button></>:<><button className="login-action" type="button" onClick={()=>{setLoginErrors({});setLoginOpen(true)}} data-testid="open-login">Login</button><button className="signup-action" type="button" onClick={()=>{setSignupErrors({});setSignupOpen(true)}} data-testid="open-signup">Sign Up</button></>}
+        </div>
+        <div className="header-actions"><button onClick={openSearch} aria-label="Search flowers" data-testid="header-search">⌕ <span>Search</span></button><button onClick={openWishlist} aria-label={`View wishlist with ${wishlist.length} items`} data-testid="view-wishlist">♥ <span>Wishlist ({wishlist.length})</span></button><button onClick={()=>setCartOpen(true)} aria-label={`View cart with ${cartCount} items`} data-testid="view-cart">🛒 <span>Cart ({cartCount})</span></button></div>
+      </div>
     </header>
     <AdvancedLabNav />
 
@@ -129,7 +244,7 @@ export default function Home() {
       {selectedProduct?<div className="product-detail" data-testid="product-details">
         <button className="back-products" onClick={backToProducts} data-testid="back-to-products">← Back to Product List</button>
         <div className="detail-grid">
-          <div className={`detail-art flower-art ${selectedProduct.color}`}><span aria-hidden="true">{selectedProduct.icon}</span><em>Freshly arranged</em></div>
+          <div className={`detail-art flower-art ${selectedProduct.color} ${selectedProduct.image?"photo":""}`}>{selectedProduct.image?<img src={selectedProduct.image} alt={selectedProduct.imageAlt}/>:<span aria-hidden="true">{selectedProduct.icon}</span>}<em>Freshly arranged</em></div>
           <div className="detail-copy"><p className="eyebrow">{selectedProduct.type} collection</p><h2>{selectedProduct.name}</h2><div className="detail-rating" aria-label="Rated 4.8 out of 5">★★★★★ <span>4.8 · 126 reviews</span></div><p className="detail-description">A hand-tied arrangement prepared by our floral studio using premium seasonal stems. Each bouquet is designed for lasting beauty and delivered in recyclable, flower-safe packaging.</p><ul><li>✓ Hand-arranged by expert florists</li><li>✓ Freshness guaranteed for 7 days</li><li>✓ Complimentary message card</li><li>✓ Carefully packaged for delivery</li></ul><div className="detail-purchase"><div><span>Price</span><strong>${selectedProduct.price.toFixed(2)}</strong><small>{selectedProduct.stock}</small></div><button onClick={()=>addToCart({id:selectedProduct.id,name:selectedProduct.name,price:selectedProduct.price,icon:selectedProduct.icon})} data-testid={`detail-add-${selectedProduct.id}`}>＋ Add to cart</button></div><button className="continue-shopping" onClick={backToProducts}>Continue shopping</button></div>
         </div>
       </div>:<>
@@ -137,7 +252,7 @@ export default function Home() {
       <div className="catalog-count" role="status">Showing <b>{flowers.filter(f=>(flowerType==="All"||f.type===flowerType)&&f.name.toLowerCase().includes(productSearch.toLowerCase())).length}</b> flowers</div>
       <div className="product-grid" data-testid="product-list">
         {flowers.filter(f=>(flowerType==="All"||f.type===flowerType)&&f.name.toLowerCase().includes(productSearch.toLowerCase())).map((flower,i)=><article className="flower-card" key={flower.id} data-testid={`product-${flower.id}`}>
-          <div className={`flower-art ${flower.color}`}><span aria-hidden="true">{flower.icon}</span>{i<3&&<em>{i===0?"Best seller":i===1?"New":"Seasonal"}</em>}<button className={wishlist.includes(flower.id)?"wish-selected":""} aria-pressed={wishlist.includes(flower.id)} aria-label={`${wishlist.includes(flower.id)?"Remove":"Add"} ${flower.name} ${wishlist.includes(flower.id)?"from":"to"} wishlist`} data-testid={`wishlist-${flower.id}`} onClick={()=>toggleWishlist(flower.id,flower.name)}>{wishlist.includes(flower.id)?"♥":"♡"}</button></div>
+          <div className={`flower-art ${flower.color} ${flower.image?"photo":""}`}>{flower.image?<img src={flower.image} alt={flower.imageAlt}/>:<span aria-hidden="true">{flower.icon}</span>}{i<3&&<em>{i===0?"Best seller":i===1?"New":"Seasonal"}</em>}<button className={wishlist.includes(flower.id)?"wish-selected":""} aria-pressed={wishlist.includes(flower.id)} aria-label={`${wishlist.includes(flower.id)?"Remove":"Add"} ${flower.name} ${wishlist.includes(flower.id)?"from":"to"} wishlist`} data-testid={`wishlist-${flower.id}`} onClick={()=>toggleWishlist(flower.id,flower.name)}>{wishlist.includes(flower.id)?"♥":"♡"}</button></div>
           <div className="flower-info"><p>{flower.type}</p><h3>{flower.name}</h3><div className="flower-meta"><strong>${flower.price.toFixed(2)}</strong><span>{flower.stock}</span></div><div className="product-actions"><button onClick={()=>{setSelectedProduct(flower);window.setTimeout(()=>document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}),0);}} data-testid={`view-${flower.id}`}>View details</button><button onClick={()=>addToCart({id:flower.id,name:flower.name,price:flower.price,icon:flower.icon})} data-testid={`add-${flower.id}`}>＋ Add to cart</button></div></div>
         </article>)}
       </div>
@@ -229,9 +344,43 @@ export default function Home() {
 
     {toast&&<div className="toast" role="status" data-testid="toast">✓ {toast}</div>}
     {selectedOrder&&<><button className="order-backdrop" aria-label="Close order details" onClick={()=>setSelectedOrder(null)}/><aside className="order-detail-panel" aria-label={`Order details for ${selectedOrder.id}`} data-testid="order-detail-panel"><header><div><p className="eyebrow">Order details</p><h2>{selectedOrder.id}</h2></div><button onClick={()=>setSelectedOrder(null)} aria-label="Close order details">×</button></header><div className="order-panel-body"><div className="order-status-banner"><span className={`status ${selectedOrder.status.toLowerCase()}`}>{selectedOrder.status}</span><p>{selectedOrder.status==="Delivered"?"Delivered successfully":selectedOrder.status==="Ready"?"Packed and ready for dispatch":"The floral studio is preparing this order"}</p></div><section><h3>Customer</h3><dl><div><dt>Name</dt><dd>{selectedOrder.customer}</dd></div><div><dt>Email</dt><dd>{selectedOrder.customer.toLowerCase().replaceAll(" ",".")}@example.com</dd></div><div><dt>Phone</dt><dd>+1 (555) 014-20{selectedOrder.id.slice(-2)}</dd></div></dl></section><section><h3>Delivery address</h3><p>{140+Number(selectedOrder.id.slice(-1))} Flower Lane<br/>Columbia, MD 21044<br/>United States</p><span className="delivery-chip">Standard delivery · Free</span></section><section><h3>Order items</h3><article className="order-product"><div>💐</div><span><b>{selectedOrder.bouquet}</b><small>Premium hand-tied bouquet · Qty 1</small></span><strong>${selectedOrder.total.toFixed(2)}</strong></article><dl className="order-costs"><div><dt>Subtotal</dt><dd>${selectedOrder.total.toFixed(2)}</dd></div><div><dt>Delivery</dt><dd>Free</dd></div><div><dt>Total</dt><dd>${selectedOrder.total.toFixed(2)}</dd></div></dl></section><section><h3>Order timeline</h3><ol className="order-timeline"><li className="done"><i/>Order placed <time>Jul 18 · 9:42 AM</time></li><li className="done"><i/>Payment confirmed <time>Jul 18 · 9:43 AM</time></li><li className={selectedOrder.status!=="Processing"?"done":"current"}><i/>Bouquet prepared <time>{selectedOrder.status!=="Processing"?"Jul 18 · 11:15 AM":"In progress"}</time></li><li className={selectedOrder.status==="Delivered"?"done":selectedOrder.status==="Ready"?"current":""}><i/>Dispatched <time>{selectedOrder.status==="Delivered"?"Jul 18 · 1:20 PM":selectedOrder.status==="Ready"?"Ready next":"Pending"}</time></li><li className={selectedOrder.status==="Delivered"?"done":""}><i/>Delivered <time>{selectedOrder.status==="Delivered"?"Jul 18 · 3:05 PM":"Pending"}</time></li></ol></section></div><footer><button onClick={()=>{navigator.clipboard?.writeText(selectedOrder.id);showToast("Order number copied")}}>Copy order number</button><button onClick={()=>setSelectedOrder(null)}>Close details</button></footer></aside></>}
-    {wishlistOpen&&<><button className="cart-backdrop" aria-label="Close wishlist" onClick={()=>setWishlistOpen(false)}/><aside className="cart-drawer wishlist-drawer" aria-label="Wishlist" data-testid="wishlist-drawer"><header><div><p className="eyebrow">Saved flowers</p><h2>My wishlist</h2></div><button onClick={()=>setWishlistOpen(false)} aria-label="Close wishlist">×</button></header>{wishlist.length===0?<div className="empty-cart" data-testid="empty-wishlist"><span>♡</span><h3>Your wishlist is empty</h3><p>Select the heart on any flower to save it here.</p><button onClick={()=>setWishlistOpen(false)}>Browse flowers</button></div>:<><div className="wishlist-list">{flowers.filter(f=>wishlist.includes(f.id)).map(flower=><article key={flower.id} data-testid={`wishlist-item-${flower.id}`}><div className={`wishlist-thumb flower-art ${flower.color}`}><span aria-hidden="true">{flower.icon}</span></div><div><p>{flower.type}</p><h3>{flower.name}</h3><strong>${flower.price.toFixed(2)}</strong><div className="wishlist-actions"><button onClick={()=>{setSelectedProduct(flower);setWishlistOpen(false);window.setTimeout(()=>document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}),0);}}>View details</button><button onClick={()=>addToCart({id:flower.id,name:flower.name,price:flower.price,icon:flower.icon})}>Add to cart</button></div></div><button className="wishlist-remove" onClick={()=>toggleWishlist(flower.id,flower.name)} aria-label={`Remove ${flower.name} from wishlist`}>×</button></article>)}</div><button className="clear-wishlist" onClick={()=>setWishlist([])} data-testid="clear-wishlist">Clear wishlist</button></>}</aside></>}
+    {wishlistOpen&&<><button className="cart-backdrop" aria-label="Close wishlist" onClick={()=>setWishlistOpen(false)}/><aside className="cart-drawer wishlist-drawer" aria-label="Wishlist" data-testid="wishlist-drawer"><header><div><p className="eyebrow">Saved flowers</p><h2>My wishlist</h2></div><button onClick={()=>setWishlistOpen(false)} aria-label="Close wishlist">×</button></header>{wishlist.length===0?<div className="empty-cart" data-testid="empty-wishlist"><span>♡</span><h3>Your wishlist is empty</h3><p>Select the heart on any flower to save it here.</p><button onClick={()=>setWishlistOpen(false)}>Browse flowers</button></div>:<><div className="wishlist-list">{flowers.filter(f=>wishlist.includes(f.id)).map(flower=><article key={flower.id} data-testid={`wishlist-item-${flower.id}`}><div className={"wishlist-thumb flower-art "+flower.color+(flower.image?" photo":"")}>{flower.image?<img src={flower.image} alt=""/>:<span aria-hidden="true">{flower.icon}</span>}</div><div><p>{flower.type}</p><h3>{flower.name}</h3><strong>${flower.price.toFixed(2)}</strong><div className="wishlist-actions"><button onClick={()=>{setSelectedProduct(flower);setWishlistOpen(false);window.setTimeout(()=>document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}),0);}}>View details</button><button onClick={()=>addToCart({id:flower.id,name:flower.name,price:flower.price,icon:flower.icon})}>Add to cart</button></div></div><button className="wishlist-remove" onClick={()=>toggleWishlist(flower.id,flower.name)} aria-label={`Remove ${flower.name} from wishlist`}>×</button></article>)}</div><button className="clear-wishlist" onClick={()=>setWishlist([])} data-testid="clear-wishlist">Clear wishlist</button></>}</aside></>}
     {cartOpen&&<><button className="cart-backdrop" aria-label="Close cart" onClick={()=>setCartOpen(false)}/><aside className="cart-drawer" aria-label="Shopping cart" data-testid="cart-drawer"><header><div><p className="eyebrow">Your selection</p><h2>Shopping cart</h2></div><button onClick={()=>setCartOpen(false)} aria-label="Close shopping cart">×</button></header>{cartItems.length===0?<div className="empty-cart" data-testid="empty-cart"><span>♧</span><h3>Your cart is empty</h3><p>Add a flower arrangement and it will appear here.</p><button onClick={()=>setCartOpen(false)}>Continue shopping</button></div>:<><div className="cart-list">{cartItems.map(item=><article key={item.id} data-testid={`cart-item-${item.id}`}><div className="cart-thumb" aria-hidden="true">{item.icon}</div><div className="cart-details"><h3>{item.name}</h3><p>${item.price.toFixed(2)} each</p><div className="quantity" aria-label={`Quantity for ${item.name}`}><button onClick={()=>changeQty(item.id,-1)} aria-label={`Decrease ${item.name} quantity`}>−</button><span data-testid={`quantity-${item.id}`}>{item.qty}</span><button onClick={()=>changeQty(item.id,1)} aria-label={`Increase ${item.name} quantity`}>＋</button></div></div><div className="cart-line-total"><strong>${(item.price*item.qty).toFixed(2)}</strong><button onClick={()=>setCartItems(items=>items.filter(i=>i.id!==item.id))} aria-label={`Remove ${item.name}`}>Remove</button></div></article>)}</div><div className="cart-summary"><div><span>Items</span><b>{cartCount}</b></div><div><span>Delivery</span><b>Calculated at checkout</b></div><div className="subtotal"><span>Subtotal</span><strong data-testid="cart-subtotal">${cartSubtotal.toFixed(2)}</strong></div><button className="checkout-button" onClick={()=>{setCartOpen(false);setCheckoutOpen(true);setOrderPlaced(false);}} data-testid="proceed-checkout">Proceed to checkout</button><button className="clear-cart" onClick={()=>setCartItems([])} data-testid="clear-cart">Clear cart</button></div></>}</aside></>}
     {checkoutOpen&&<div className="checkout-page" role="dialog" aria-modal="true" aria-label="Checkout" data-testid="checkout-page"><header><button onClick={()=>{setCheckoutOpen(false);setCartOpen(true)}} data-testid="back-to-cart">← Back to cart</button><div className="brand"><span className="brand-mark">⚗</span><span><strong>PetalCart</strong><small>Secure practice checkout</small></span></div><button onClick={()=>setCheckoutOpen(false)} aria-label="Close checkout">×</button></header>{orderPlaced?<section className="order-success" data-testid="order-confirmation"><span>✓</span><p className="eyebrow">Mock payment approved</p><h2>Thank you for your order!</h2><p>Your practice order <b>FL-{Math.floor(2000+cartSubtotal)}</b> has been confirmed. A delivery email would normally be sent now.</p><button onClick={()=>{setOrderPlaced(false);setCheckoutOpen(false);setCartItems([]);setPromoCode("");setPromoApplied(false);}}>Continue shopping</button></section>:<form className="checkout-layout" onSubmit={e=>{e.preventDefault();setOrderPlaced(true);}}><div className="checkout-form"><div className="checkout-title"><p className="eyebrow">Checkout</p><h1>Delivery & payment</h1><p>Practice form only. Do not enter real payment information.</p></div><fieldset><legend><span>1</span> Contact information</legend><div className="form-grid"><label className="full">Email address<input required type="email" placeholder="test@example.com" data-testid="checkout-email"/></label><label>First name<input required placeholder="First name" data-testid="first-name"/></label><label>Last name<input required placeholder="Last name" data-testid="last-name"/></label></div></fieldset><fieldset><legend><span>2</span> Delivery address</legend><div className="form-grid"><label className="full">Street address<input required placeholder="123 Flower Lane" data-testid="address-line"/></label><label className="full">Apartment, suite, etc. <input placeholder="Optional" data-testid="address-line-2"/></label><label>City<input required placeholder="City" data-testid="city"/></label><label>State / Province<input required placeholder="State or province" data-testid="state"/></label><label>ZIP / Postal code<input required placeholder="ZIP code" data-testid="postal-code"/></label><label>Country<select required defaultValue="United States" data-testid="country"><option>United States</option><option>Canada</option><option>United Kingdom</option><option>India</option><option>Australia</option><option>Germany</option><option>France</option><option>Singapore</option><option>United Arab Emirates</option><option>Other</option></select></label></div></fieldset><fieldset><legend><span>3</span> Card details</legend><div className="practice-note">🔒 Practice checkout — use test values only</div><div className="form-grid"><label className="full">Name on card<input required placeholder="Test Customer" autoComplete="off" data-testid="card-name"/></label><label className="full">Card number<input required inputMode="numeric" pattern="[0-9 ]{15,19}" placeholder="4242 4242 4242 4242" autoComplete="off" data-testid="card-number"/></label><label>Expiration<input required placeholder="MM/YY" pattern="(0[1-9]|1[0-2])/[0-9]{2}" autoComplete="off" data-testid="card-expiry"/></label><label>Security code<input required placeholder="CVC" inputMode="numeric" pattern="[0-9]{3,4}" autoComplete="off" data-testid="card-cvc"/></label></div></fieldset><button className="place-order" type="submit" data-testid="place-order">Place mock order · ${(promoApplied?cartSubtotal*.8:cartSubtotal).toFixed(2)}</button></div><aside className="checkout-summary"><h2>Order summary</h2><div className="checkout-items">{cartItems.map(item=><div key={item.id}><span className="summary-icon">{item.icon}<b>{item.qty}</b></span><span>{item.name}<small>${item.price.toFixed(2)} each</small></span><strong>${(item.price*item.qty).toFixed(2)}</strong></div>)}</div><div className="promo"><label htmlFor="promo">Promo code</label><div><input id="promo" value={promoCode} onChange={e=>{setPromoCode(e.target.value);setPromoApplied(false)}} placeholder="Enter code" data-testid="promo-code"/><button type="button" onClick={applyPromo} data-testid="apply-promo">Apply</button></div>{promoApplied&&<p data-testid="promo-success">✓ BLOOM20 applied</p>}<small>Testing hint: try BLOOM20</small></div><dl><div><dt>Subtotal</dt><dd>${cartSubtotal.toFixed(2)}</dd></div>{promoApplied&&<div className="discount"><dt>Discount (20%)</dt><dd>−${(cartSubtotal*.2).toFixed(2)}</dd></div>}<div><dt>Delivery</dt><dd>Free</dd></div><div className="checkout-total"><dt>Total</dt><dd data-testid="checkout-total">${(promoApplied?cartSubtotal*.8:cartSubtotal).toFixed(2)}</dd></div></dl></aside></form>}</div>}
+    {signupOpen&&<div className="auth-overlay" role="presentation" data-testid="signup-overlay">
+      <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="signup-title" data-testid="signup-dialog">
+        <button className="auth-close" type="button" onClick={()=>{setSignupOpen(false);setSignupErrors({})}} aria-label="Close sign up form">×</button>
+        <div className="auth-brand"><span className="brand-mark">⚗</span><div><strong>PetalCart</strong><small>Automation Lab</small></div></div>
+        <p className="eyebrow">Create your account</p>
+        <h2 id="signup-title">Sign up for PetalCart</h2>
+        <p className="auth-intro">Save favorite flowers and enjoy a faster practice checkout.</p>
+        <form className="auth-form" onSubmit={submitSignup} noValidate data-testid="signup-form">
+          <label htmlFor="signup-name">Full name<input id="signup-name" name="name" type="text" autoComplete="name" placeholder="Full name" aria-invalid={Boolean(signupErrors.name)} aria-describedby={signupErrors.name?"signup-name-error":undefined} onChange={()=>signupErrors.name&&setSignupErrors(errors=>({...errors,name:undefined}))} data-testid="signup-name"/>{signupErrors.name&&<small className="field-error" id="signup-name-error" role="alert" data-testid="signup-name-error">{signupErrors.name}</small>}</label>
+          <label htmlFor="signup-email">Email address<input id="signup-email" name="email" type="email" autoComplete="email" placeholder="name@example.com" aria-invalid={Boolean(signupErrors.email)} aria-describedby={signupErrors.email?"signup-email-error":undefined} onChange={()=>signupErrors.email&&setSignupErrors(errors=>({...errors,email:undefined}))} data-testid="signup-email"/>{signupErrors.email&&<small className="field-error" id="signup-email-error" role="alert" data-testid="signup-email-error">{signupErrors.email}</small>}</label>
+          <label htmlFor="signup-password">Password<input id="signup-password" name="password" type="password" autoComplete="new-password" placeholder="Create a password" aria-invalid={Boolean(signupErrors.password)} aria-describedby={signupErrors.password?"signup-password-error":"signup-password-hint"} onChange={()=>signupErrors.password&&setSignupErrors(errors=>({...errors,password:undefined}))} data-testid="signup-password"/><small className="field-hint" id="signup-password-hint">At least 8 characters, including uppercase, lowercase, and a number.</small>{signupErrors.password&&<small className="field-error" id="signup-password-error" role="alert" data-testid="signup-password-error">{signupErrors.password}</small>}</label>
+          <label htmlFor="signup-confirm-password">Confirm password<input id="signup-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" placeholder="Enter the password again" aria-invalid={Boolean(signupErrors.confirmPassword)} aria-describedby={signupErrors.confirmPassword?"signup-confirm-password-error":undefined} onChange={()=>signupErrors.confirmPassword&&setSignupErrors(errors=>({...errors,confirmPassword:undefined}))} data-testid="signup-confirm-password"/>{signupErrors.confirmPassword&&<small className="field-error" id="signup-confirm-password-error" role="alert" data-testid="signup-confirm-password-error">{signupErrors.confirmPassword}</small>}</label>
+          <button className="auth-submit" type="submit" data-testid="signup-submit">Create account</button>
+        </form>
+        <p className="auth-switch">Already have an account? <button type="button" onClick={()=>{setSignupOpen(false);setSignupErrors({});setLoginErrors({});setLoginOpen(true)}} data-testid="switch-to-login">Login</button></p>
+        <small className="auth-practice-note">Practice website — do not use a real password.</small>
+      </section>
+    </div>}
+    {loginOpen&&<div className="auth-overlay" role="presentation" data-testid="login-overlay">
+      <section className="auth-dialog login-dialog" role="dialog" aria-modal="true" aria-labelledby="login-title" data-testid="login-dialog">
+        <button className="auth-close" type="button" onClick={()=>{setLoginOpen(false);setLoginErrors({})}} aria-label="Close login form">×</button>
+        <div className="auth-brand"><span className="brand-mark">⚗</span><div><strong>PetalCart</strong><small>Automation Lab</small></div></div>
+        <p className="eyebrow">Welcome back</p>
+        <h2 id="login-title">Login to PetalCart</h2>
+        <p className="auth-intro">Access your saved practice account.</p>
+        <form className="auth-form" onSubmit={submitLogin} noValidate data-testid="login-form">
+          <label htmlFor="login-email">Email address<input id="login-email" name="email" type="email" autoComplete="email" placeholder="name@example.com" aria-invalid={Boolean(loginErrors.email)} aria-describedby={loginErrors.email?"login-email-error":undefined} onChange={()=>loginErrors.email&&setLoginErrors(errors=>({...errors,email:undefined}))} data-testid="login-email"/>{loginErrors.email&&<small className="field-error" id="login-email-error" role="alert" data-testid="login-email-error">{loginErrors.email}</small>}</label>
+          <label htmlFor="login-password">Password<input id="login-password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" aria-invalid={Boolean(loginErrors.password)} aria-describedby={loginErrors.password?"login-password-error":undefined} onChange={()=>loginErrors.password&&setLoginErrors(errors=>({...errors,password:undefined}))} data-testid="login-password"/>{loginErrors.password&&<small className="field-error" id="login-password-error" role="alert" data-testid="login-password-error">{loginErrors.password}</small>}</label>
+          <button className="auth-submit" type="submit" data-testid="login-submit">Login</button>
+        </form>
+        <p className="auth-switch">Need an account? <button type="button" onClick={()=>{setLoginOpen(false);setLoginErrors({});setSignupErrors({});setSignupOpen(true)}} data-testid="switch-to-signup">Sign Up</button></p>
+        <small className="auth-practice-note">Use only credentials created in this practice website.</small>
+      </section>
+    </div>}
     <button className="chat-fab" onClick={()=>setChatOpen(v=>!v)} aria-label="Open Flora chatbot" data-testid="chatbot-toggle">✿</button>
     {chatOpen&&<aside className="chat-panel" aria-label="Flora chatbot"><header><div><b>Flora</b><small><i/> Online · test assistant</small></div><button onClick={()=>setChatOpen(false)} aria-label="Close chatbot">×</button></header><div className="chat-messages">{messages.map((m,i)=><p key={i} className={i%2?"user":"bot"}>{m}</p>)}</div><div className="quick-replies">{["Delivery","Returns","Discount code"].map(q=><button key={q} onClick={()=>setChatText(q)}>{q}</button>)}</div><div className="chat-input"><input value={chatText} onChange={e=>setChatText(e.target.value)} onKeyDown={e=>e.key==="Enter"&&sendChat()} placeholder="Ask Flora…" aria-label="Chat message" data-testid="chat-input"/><button onClick={sendChat} data-testid="chat-send">➤</button></div></aside>}
   </main>;

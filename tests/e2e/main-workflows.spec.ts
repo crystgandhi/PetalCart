@@ -1,4 +1,14 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { LoginPage } from "../pages/LoginPage";
+import { SignupPage } from "../pages/SignupPage";
+
+async function createAndLogin(page: Page, email: string) {
+  const signupPage = new SignupPage(page);
+  const loginPage = new LoginPage(page);
+  await signupPage.signUp({ name: "Protected User", email, password: "Petal123" });
+  await loginPage.login({ email, password: "Petal123" });
+  await expect(page.getByTestId("user-greeting")).toBeVisible();
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -8,7 +18,6 @@ test.beforeEach(async ({ page }) => {
   await expect(reset).toBeEnabled();
   await reset.click();
 });
-
 
 test("searches products and opens product details", async ({ page }) => {
   //await page.getByTestId("product-search").fill("Peony");
@@ -32,6 +41,7 @@ await expect(page.getByTestId("product-list")).toBeVisible({
 });
 
 test("persists wishlist selection and displays the saved item", async ({ page }) => {
+  await createAndLogin(page, "wishlist@example.com");
   const heart = page.getByTestId("wishlist-peony-cloud");
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
@@ -40,6 +50,7 @@ test("persists wishlist selection and displays the saved item", async ({ page })
 });
 
 test("updates cart quantity and completes checkout", async ({ page }) => {
+  await createAndLogin(page, "checkout@example.com");
   //await page.getByTestId("add-coral-charm").click();
   //await page.getByTestId("view-cart").click();
   //await expect(page.getByTestId("cart-subtotal")).toHaveText("$59.00");
