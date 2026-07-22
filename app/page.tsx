@@ -141,7 +141,14 @@ export default function Home() {
   const openWishlist = () => { if(!currentUser){requestLogin("Please log in to view your wishlist");return;} setWishlistOpen(true); };
   const openWishlistCartLab = () => { setSelectedProduct(null); window.setTimeout(()=>document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}),0); showToast("Select a green heart or add a flower, then open Wishlist or Cart"); };
   const openCheckoutWizard = () => { if(!currentUser){requestLogin("Please log in to continue to checkout");return;} if(cartItems.length===0)setCartItems([{id:flowers[0].id,name:flowers[0].name,price:flowers[0].price,icon:flowers[0].icon,qty:1}]); setCartOpen(false); setCheckoutOpen(true); setOrderPlaced(false); showToast("Sample bouquet added for checkout practice"); };
-  const runApiSimulation = () => { cancelApiTimer(); setApiStatus("loading"); setApiElapsed(0); const mode=apiMode; const delay=mode==="delayed"?2200:650; apiTimer.current=window.setTimeout(()=>{setApiStatus(mode==="delayed"?"success":mode);setApiElapsed(delay);apiTimer.current=null;},delay); };
+  //const runApiSimulation = () => { cancelApiTimer(); setApiStatus("loading"); setApiElapsed(0); const mode=apiMode; const delay=mode==="delayed"?2200:650; apiTimer.current=window.setTimeout(()=>{setApiStatus(mode==="delayed"?"success":mode);setApiElapsed(delay);apiTimer.current=null;},delay); };
+  const runApiSimulation = () => {cancelApiTimer(); setApiStatus("loading"); setApiElapsed(0); const mode = apiMode; const delay = mode === "delayed" ? 2200 : 650;
+  apiTimer.current = setTimeout(() => {
+    setApiStatus(mode === "delayed" ? "success" : mode);
+    setApiElapsed(delay);
+    apiTimer.current = null;
+  }, delay);
+};
   const toggleWishlist = (id:string,name:string) => { if(!currentUser){requestLogin("Please log in to save flowers to your wishlist");return;} const removing=wishlist.includes(id); setWishlist(items=>removing?items.filter(x=>x!==id):[...items,id]); showToast(removing?`${name} removed from wishlist`:`${name} saved to wishlist`); };
   const applyPromo = () => { const valid=promoCode.trim().toUpperCase()==="BLOOM20"; setPromoApplied(valid); showToast(valid?"BLOOM20 applied — 20% off":"Promo code is not valid"); };
   const triggerBug = () => { const reports:Record<string,{title:string;expected:string;actual:string;steps:string}>={"cart-total":{title:"Cart subtotal does not update after increasing quantity",expected:"The cart subtotal should change from $59.00 to $118.00 when the quantity is increased from 1 to 2.",actual:"The quantity changes to 2, but the subtotal remains $59.00.",steps:"1. Open Shop Flowers\n2. Add Coral Charm to the cart\n3. Open View Cart\n4. Increase the quantity from 1 to 2\n5. Observe the subtotal"},"promo-code":{title:"Valid BLOOM20 promo code does not reduce checkout total",expected:"Applying BLOOM20 should reduce the order total by 20%.",actual:"A success message appears, but the checkout total remains unchanged.",steps:"1. Add any flower to the cart\n2. Proceed to checkout\n3. Enter BLOOM20 in the promo field\n4. Select Apply\n5. Observe the final total"},"wishlist-loss":{title:"Wishlist selection disappears after viewing product details",expected:"The selected flower should remain saved in the wishlist after navigating to and from product details.",actual:"The green wishlist heart becomes unselected after returning to the product list.",steps:"1. Select the heart on Peony Cloud\n2. Verify the heart turns green\n3. Select View details\n4. Select Back to Product List\n5. Observe the wishlist heart"}}; const r=reports[bugScenario]; setBugTriggered(true);setBugTitle(r.title);setBugExpected(r.expected);setBugActual(r.actual);setBugSteps(r.steps);showToast("Bug reproduced — now document your findings"); };
@@ -149,41 +156,77 @@ export default function Home() {
   const sortOrders = () => { const next = !sortAsc; setSortAsc(next); setOrders([...orders].sort((a,b) => next ? a.total-b.total : b.total-a.total)); };
   const download = () => { const csv = "Order,Customer,Bouquet,Total,Status\n" + orders.map(o => `${o.id},${o.customer},${o.bouquet},${o.total},${o.status}`).join("\n"); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="petalcart-orders.csv"; a.click(); URL.revokeObjectURL(a.href); showToast("Order report downloaded"); };
   const sendChat = () => { const q=chatText.trim(); if(!q)return; const lower=q.toLowerCase(); let answer="I can help with bouquets, delivery, returns, and discount codes."; if(lower.includes("deliver")) answer="Standard delivery is free over $45. Express delivery arrives the next day."; else if(lower.includes("return")) answer="Freshness issues can be reported within 48 hours for a replacement."; else if(lower.includes("discount")||lower.includes("code")) answer="Try exploring the Shadow DOM lab for a hidden flower code."; else if(lower.includes("bouquet")||lower.includes("flower")) answer="Coral Charm is our bestseller: roses, ranunculus, lisianthus, and eucalyptus."; setMessages(m=>[...m, q, answer]); setChatText(""); };
-  const submitSignup = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-    const name = String(form.get("name") || "").trim();
-    const email = String(form.get("email") || "").trim();
-    const password = String(form.get("password") || "");
-    const confirmPassword = String(form.get("confirmPassword") || "");
-    const errors: SignupErrors = {};
-    if (!name) errors.name = "Full name is required.";
-    else if (name.length < 2) errors.name = "Enter at least 2 characters.";
-    if (!email) errors.email = "Email address is required.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address.";
-    if (!password) errors.password = "Password is required.";
-    else if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) errors.password = "Use 8+ characters with uppercase, lowercase, and a number.";
-    if (!confirmPassword) errors.confirmPassword = "Please confirm your password.";
-    else if (password !== confirmPassword) errors.confirmPassword = "Passwords do not match.";
-    const normalizedEmail = email.toLowerCase();
-    const users = readStoredUsers();
-    if (!errors.email && users.some(user => user.email === normalizedEmail)) errors.email = "An account with this email already exists.";
-    setSignupErrors(errors);
-    if (Object.keys(errors).length > 0) return;
-    const user: StoredUser = {
-      id: window.crypto.randomUUID(),
-      name,
-      email: normalizedEmail,
-      passwordHash: await hashPassword(password),
-      createdAt: new Date().toISOString(),
-    };
-    window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify([...users, user]));
-    formElement.reset();
-    setSignupOpen(false);
-    showToast("Account created successfully — you can now log in");
+  
+const submitSignup = async (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+  const formElement = event.currentTarget;
+  const form = new FormData(formElement);
+  const name = String(form.get("name") || "").trim();
+  const email = String(form.get("email") || "").trim();
+  const password = String(form.get("password") || "");
+  const confirmPassword = String(
+    form.get("confirmPassword") || ""
+  );
+  const errors: SignupErrors = {};
+  if (!name) {
+    errors.name = "Full name is required.";
+  } else if (name.length < 2) {
+    errors.name = "Enter at least 2 characters.";
+  }
+  if (!email) {
+    errors.email = "Email address is required.";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = "Enter a valid email address.";
+  }
+  if (!password) {
+    errors.password = "Password is required.";
+  } else if (
+    password.length < 8 ||
+    !/[A-Z]/.test(password) ||
+    !/[a-z]/.test(password) ||
+    !/[0-9]/.test(password)
+  ) {
+    errors.password =
+      "Use 8+ characters with uppercase, lowercase, and a number.";
+  }
+  if (!confirmPassword) {
+    errors.confirmPassword = "Please confirm your password.";
+  } else if (password !== confirmPassword) {
+    errors.confirmPassword = "Passwords do not match.";
+  }
+  const normalizedEmail = email.toLowerCase();
+  const users = readStoredUsers();
+  if (
+    !errors.email &&
+    users.some((user) => user.email === normalizedEmail)
+  ) {
+    errors.email =
+      "An account with this email already exists.";
+  }
+  setSignupErrors(errors);
+
+  if (Object.keys(errors).length > 0) {
+    return;
+  }
+  const user: StoredUser = {
+    id: window.crypto.randomUUID(),
+    name,
+    email: normalizedEmail,
+    passwordHash: await hashPassword(password),
+    createdAt: new Date().toISOString(),
   };
-  const submitLogin = async (event: FormEvent<HTMLFormElement>) => {
+  window.localStorage.setItem(
+    USERS_STORAGE_KEY,
+    JSON.stringify([...users, user])
+  );
+  formElement.reset();
+  setSignupOpen(false);
+  showToast(
+    "Account created successfully — you can now log in"
+  );
+};
+
+const submitLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") || "").trim().toLowerCase();

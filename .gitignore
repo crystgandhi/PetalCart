@@ -42,3 +42,18 @@ next-env.d.ts
 /.sites-runtime/
 /outputs/
 /work/
+# Dependencies
+node_modules/
+
+# Playwright authentication
+auth.json
+playwright/.auth/
+
+# Cloudflare
+.wrangler/
+
+# Temporary debug screenshots
+01-homepage.png
+before-login.png
+after-login.png
+global-setup-failure.png
