@@ -183,5 +183,6 @@ test("supports keyboard-only navigation through essential controls", async ({ pa
   });
 
   await visualRegressionLink.press("Enter");
-  await expect(page).toHaveURL(/#visual-regression$/);
+  //await expect(page).toHaveURL(/#visual-regression$/);
+  await expect(page).toHaveURL(/\/visual-regression$/);
 });
