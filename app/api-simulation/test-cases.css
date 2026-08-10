@@ -1,0 +1,168 @@
+/* API Testing – Phase 4 and Phase 5 test cases */
+.api-test-cases {
+  width: calc(100% - 48px);
+  max-width: 1400px;
+  margin: 0 auto 40px;
+}
+
+.api-test-cases > h2 {
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.test-case-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.test-case-columns article {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #d8e0d5;
+  border-radius: 12px;
+}
+
+.test-case-columns h3 {
+  margin: 0 0 16px;
+  color: #174f36;
+}
+
+.test-case-columns ol {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.test-case-columns li {
+  padding: 6px 0;
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .test-case-columns {
+    grid-template-columns: 1fr;
+  }
+}
+/* API Testing – Phase 1 to Phase 5 layout */
+.api-test-cases {
+  width: calc(100% - 48px);
+  max-width: 1700px;
+  margin: 30px auto 50px;
+}
+
+.api-test-cases > h2 {
+  margin-bottom: 22px;
+  text-align: center;
+  color: #123f2c;
+}
+
+/* Center Phase 1, Phase 2 and Phase 3 cards */
+.test-case-columns {
+  grid-template-columns: repeat(6, 220px);
+  justify-content: center;
+  gap: 24px;
+}
+
+
+/* First three cards */
+.test-case-columns article:nth-child(-n + 3) {
+  grid-column: span 2;
+}
+
+
+/* Center and reduce Phase 4 and Phase 5 card widths */
+.test-case-columns article:nth-child(4) {
+  grid-column: 2 / span 2;
+}
+
+.test-case-columns article:nth-child(5) {
+  grid-column: 4 / span 2;
+}
+
+.test-case-columns article {
+  padding: 26px 30px;
+  background: #fff;
+  border: 1px solid #cbd8ce;
+  border-top: 5px solid #28734a;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(22, 63, 44, 0.07);
+}
+
+.test-case-columns h3 {
+  margin: 0 0 18px;
+  color: #174f36;
+  font-size: 18px;
+}
+
+.test-case-columns ol {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.test-case-columns li {
+  padding: 6px 0 6px 4px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1000px) {
+  .test-case-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .test-case-columns article:nth-child(n) {
+    grid-column: auto;
+  }
+}
+.test-case-columns h3 {
+  margin: 0 0 18px;
+  color: #174f36;
+  font-size: 18px;
+  font-weight: 800;
+}
+.api-test-cases > h2 {
+  margin-bottom: 22px;
+  text-align: center;
+  color: #123f2c;
+  font-size: 28px;
+  font-weight: 900;
+}
+/* Reduce Phase 1, Phase 2 and Phase 3 card widths */
+.test-case-columns article:nth-child(-n + 3) {
+  grid-column: span 2;
+  width: 100%;
+  max-width: none;
+  position: static;
+  justify-self: stretch;
+}
+/* Move Phase 1, Phase 2 and Phase 3 cards right */
+.test-case-columns article:nth-child(-n + 3) {
+  position: relative;
+  left: 30px;
+}
+
+.api-test-cases article {
+  width: 100%;
+  max-width: 420px;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #dfe8e2;
+  border-radius: 14px;
+}
+
+.api-test-cases article h3 {
+  margin: 0 0 15px;
+  color: #0f3126;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.api-test-cases article ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.api-test-cases article li {
+  margin-bottom: 9px;
+  color: #34453e;
+  line-height: 1.5;
+}

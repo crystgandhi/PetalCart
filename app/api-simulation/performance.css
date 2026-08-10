@@ -1,0 +1,105 @@
+/* Phase 5 – API Performance and Reliability Testing */
+.api-performance-section {
+  max-width: 700px;
+  margin: 32px auto;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #d8e0d5;
+  border-radius: 12px;
+}
+
+.api-performance-section label {
+  display: block;
+  margin: 18px 0 6px;
+  font-weight: 800;
+}
+
+.api-performance-section select {
+  width: 100%;
+  padding: 12px 40px 12px 14px;
+  background: #fff;
+  color: #10281f;
+  border: 1px solid #aebcaf;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.api-performance-section select:focus {
+  border-color: #28734a;
+  outline: 3px solid rgba(40, 115, 74, 0.18);
+}
+
+.api-performance-section button {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  background: #f76552;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.performance-response h3 {
+  margin: 18px 0 8px;
+  text-align: center;
+}
+
+.performance-response pre {
+  padding: 18px;
+  background: #0d3428;
+  color: #fff;
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+
+.performance-metrics p,
+.performance-assertions p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid #e5e9e2;
+}
+
+.performance-metrics strong,
+.performance-assertions strong {
+  color: #174f36;
+  text-align: right;
+}
+
+/* Phase 4 and Phase 5 side-by-side layout */
+.advanced-api-phases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  padding: 0 24px;
+}
+
+.api-security-section,
+.api-performance-section {
+  width: 100%;
+  max-width: none;
+  margin: 32px 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .advanced-api-phases {
+    grid-template-columns: 1fr;
+  }
+}
+/* Reduce Phase 4 and Phase 5 card widths */
+.advanced-api-phases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: calc(100% - 48px);
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0;
+}

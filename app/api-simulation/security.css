@@ -1,0 +1,134 @@
+/* Phase 4 – API Authentication and Security Testing */
+.api-security-section {
+  max-width: 700px;
+  margin: 32px auto;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #d8e0d5;
+  border-radius: 12px;
+}
+
+.api-security-section label {
+  display: block;
+  margin: 18px 0 6px;
+  font-weight: 800;
+}
+
+.api-security-section select,
+.api-security-section button {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+/* Phase 4 – Authentication scenario dropdown */
+.api-security-section select {
+  display: block;
+  width: 100%;
+  padding: 12px 40px 12px 14px;
+  background-color: #fff;
+  color: #10281f;
+  border: 1px solid #aebcaf;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.api-security-section select:focus {
+  border-color: #28734a;
+  outline: 3px solid rgba(40, 115, 74, 0.18);
+}
+
+.api-security-section select:focus {
+  border-color: #28734a;
+  outline: 3px solid rgba(40, 115, 74, 0.18);
+}
+
+.api-security-section button {
+  margin-top: 14px;
+  border: none;
+  background: #f76552;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.security-response pre {
+  margin-top: 12px;
+  padding: 18px;
+  background: #0d3428;
+  color: #fff;
+  border-radius: 8px;
+  overflow: auto;
+}
+/* Phase 4 – Authentication request headers */
+.security-request {
+  margin-top: 18px;
+}
+/* Phase 4 – Protected API endpoint */
+.security-endpoint {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin: 16px 0;
+  overflow: hidden;
+  background: #28734a;
+  color: #fff;
+  border-radius: 8px;
+}
+
+.security-endpoint span {
+  padding: 12px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.security-endpoint code {
+  padding: 12px 14px 12px 2px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.security-request h3 {
+  margin-bottom: 8px;
+  text-align: center;
+}
+/* Phase 4 – Reset security test button */
+.api-security-section .security-reset {
+  margin-top: 10px;
+  background: #fff;
+  color: #28734a;
+  border: 1px solid #28734a;
+}
+
+.api-security-section .security-reset:hover {
+  background: #eef5ef;
+}
+
+.security-request pre {
+  padding: 16px;
+  background: #0d3428;
+  color: #fff;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Phase 4 – Security assertions */
+.security-assertions {
+  margin-top: 16px;
+  border-top: 1px solid #d8e0d5;
+}
+
+.security-assertions p {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid #e5e9e2;
+}
+
+.security-assertions strong {
+  color: #174f36;
+  text-align: right;
+}
