@@ -94,16 +94,18 @@ test("opens a dynamic order row", async ({ page }) => {
 test("runs visual, chatbot, API, and accessibility scenarios", async ({ page }) => {
  // Visual Regression
 await page.goto("/visual-regression", {
-  waitUntil: "domcontentloaded",
+  waitUntil: "networkidle",
 });
 
+const visualVariant = page.getByTestId("visual-variant");
 const runVisualTestButton = page.getByTestId("run-visual-test");
+
+await expect(visualVariant).toBeVisible();
+await visualVariant.selectOption("none");
+await expect(visualVariant).toHaveValue("none");
 
 await expect(runVisualTestButton).toBeVisible();
 await expect(runVisualTestButton).toBeEnabled();
-await expect(page.getByTestId("visual-variant")).toHaveValue("none");
-
-await runVisualTestButton.scrollIntoViewIfNeeded();
 await runVisualTestButton.click();
 
 const visualResult = page.getByTestId("visual-result");

@@ -91,15 +91,21 @@ test("logs in, persists the session after refresh, and logs out", async ({ page 
 
 test("requires login for wishlist and checkout", async ({ page }) => {
   const login = new LoginPage(page);
+
   await page.getByTestId("view-wishlist").click();
+  await expect(page.getByTestId("toast")).toContainText(
+    "log in to view your wishlist",
+  );
   await expect(login.dialog).toBeVisible();
-  await expect(page.getByTestId("toast")).toContainText("log in to view your wishlist");
   await login.closeButton.click();
 
   await page.getByTestId("add-coral-charm").click();
   await page.getByTestId("view-cart").click();
   await page.getByTestId("proceed-checkout").click();
+
+  await expect(page.getByTestId("toast")).toContainText(
+    "log in to continue to checkout",
+  );
   await expect(login.dialog).toBeVisible();
   await expect(page.getByTestId("checkout-page")).not.toBeVisible();
-  await expect(page.getByTestId("toast")).toContainText("log in to continue to checkout");
 });

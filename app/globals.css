@@ -2140,11 +2140,10 @@ footer button {
 }
 
 .checkout-page {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
+  position: relative;
+  z-index: 1;
   background: #f7f3ea;
-  overflow: auto
+  overflow: auto;
 }
 
 .checkout-page>header {
