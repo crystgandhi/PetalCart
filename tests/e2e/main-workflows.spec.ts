@@ -102,6 +102,7 @@ await expect(runVisualTestButton).toBeVisible();
 await expect(runVisualTestButton).toBeEnabled();
 await runVisualTestButton.scrollIntoViewIfNeeded();
 await runVisualTestButton.click();
+await expect(page.getByTestId("visual-variant")).toHaveValue("none");
 const visualResult = page.getByTestId("visual-result");
 await expect(visualResult).toBeVisible({ timeout: 10000 });
 await expect(visualResult).toContainText("Passed");

@@ -722,8 +722,7 @@ export default function Home() {
 
   return (
     <main>
-      <AdvancedLabNav />
-      <div className="announcement">
+     <div className="announcement">
         <span>⚗</span> Welcome to PetalCart Automation Lab — a safe sandbox to
         practice, test, and perfect.
         <button onClick={reset} data-testid="reset-sandbox">
