@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import AdvancedLabNav from "./components/AdvancedLabNav";
@@ -721,6 +722,7 @@ export default function Home() {
 
   return (
     <main>
+      <AdvancedLabNav />
       <div className="announcement">
         <span>⚗</span> Welcome to PetalCart Automation Lab — a safe sandbox to
         practice, test, and perfect.

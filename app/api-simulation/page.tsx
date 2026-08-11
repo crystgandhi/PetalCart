@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+
+import AdvancedLabNav from "../components/AdvancedLabNav";
 import SimulationNotice from "../components/SimulationNotice";
 import { useEffect, useRef, useState } from "react";
 import "./security.css";
