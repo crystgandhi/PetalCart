@@ -268,10 +268,13 @@ input:focus-visible {
 .grid-lines {
   position: absolute;
   inset: 25px 0 0;
-  background-image: linear-gradient(rgba(12, 59, 41, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(12, 59, 41, .06) 1px, transparent 1px);
+  background-image:
+    linear-gradient(rgba(12, 59, 41, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(12, 59, 41, 0.06) 1px, transparent 1px);
   background-size: 32px 32px;
   z-index: 1;
-  mask-image: linear-gradient(to right, #000, transparent 65%)
+  mask-image: linear-gradient(to right, #000, transparent 65%);
+  pointer-events: none;
 }
 
 .product-card,
@@ -3803,12 +3806,8 @@ footer button {
   z-index: 1000;
 }
 
-.direct-lab-nav a {
-  position: relative;
-  z-index: 1001;
-  pointer-events: auto;
-  cursor: pointer;
-}
+
+
 .api-workbench {
   max-width: 1380px;
   margin: auto;

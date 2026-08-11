@@ -98,11 +98,14 @@ await page.goto("/visual-regression", {
 });
 
 const runVisualTestButton = page.getByTestId("run-visual-test");
+
 await expect(runVisualTestButton).toBeVisible();
 await expect(runVisualTestButton).toBeEnabled();
+await expect(page.getByTestId("visual-variant")).toHaveValue("none");
+
 await runVisualTestButton.scrollIntoViewIfNeeded();
 await runVisualTestButton.click();
-await expect(page.getByTestId("visual-variant")).toHaveValue("none");
+
 const visualResult = page.getByTestId("visual-result");
 await expect(visualResult).toBeVisible({ timeout: 10000 });
 await expect(visualResult).toContainText("Passed");
@@ -154,6 +157,7 @@ await expect(a11yResult).toContainText(
 test("cancels the delayed API response after page reload", async ({ page }) => {
   await page.goto("/api-simulation");
   await page.getByTestId("api-scenario").selectOption("delayed");
+  await expect(page.getByTestId("api-scenario")).toHaveValue("delayed");
   await page.getByTestId("send-api-request").click();
   await expect(page.getByTestId("api-loading")).toBeVisible();
   await page.reload();
