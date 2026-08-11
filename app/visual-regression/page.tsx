@@ -4,7 +4,7 @@ import SimulationNotice from "../components/SimulationNotice";
 import { useEffect, useRef, useState } from "react";
 
 export default function VisualRegressionPage() {
-  const [visualVariant, setVisualVariant] = useState("spacing");
+  const [visualVariant, setVisualVariant] = useState("none");
   const [visualCompared, setVisualCompared] = useState(false);
   const [visualOverlay, setVisualOverlay] = useState(false);
   return (
@@ -68,6 +68,7 @@ export default function VisualRegressionPage() {
             </select>
           </label>
           <button
+           type="button"
             onClick={() => setVisualCompared(true)}
             data-testid="run-visual-test"
           >

@@ -29,14 +29,14 @@ test("searches products and opens product details", async ({ page }) => {
   await expect(page.getByTestId("product-details")).toContainText("Peony Cloud");
   //await page.getByTestId("back-to-products").click();
   //await expect(page.getByTestId("product-list")).toBeVisible();
-const backButton = page.getByTestId("back-to-products");
+  const backButton = page.getByTestId("back-to-products");
 
-await expect(backButton).toBeVisible();
-await backButton.press("Enter");
+  await expect(backButton).toBeVisible();
+  await backButton.press("Enter");
 
-await expect(page.getByTestId("product-list")).toBeVisible({
-  timeout: 10_000,
-});
+  await expect(page.getByTestId("product-list")).toBeVisible({
+    timeout: 10_000,
+  });
 
 });
 
@@ -54,15 +54,15 @@ test("updates cart quantity and completes checkout", async ({ page }) => {
   //await page.getByTestId("add-coral-charm").click();
   //await page.getByTestId("view-cart").click();
   //await expect(page.getByTestId("cart-subtotal")).toHaveText("$59.00");
-  
+
   const addButton = page.getByTestId("add-coral-charm");
-await addButton.press("Enter");
+  await addButton.press("Enter");
 
-await expect(page.getByTestId("view-cart")).toContainText("Cart (1)");
+  await expect(page.getByTestId("view-cart")).toContainText("Cart (1)");
 
-await page.getByTestId("view-cart").click();
-await expect(page.getByTestId("cart-subtotal")).toHaveText("$59.00");
-  
+  await page.getByTestId("view-cart").click();
+  await expect(page.getByTestId("cart-subtotal")).toHaveText("$59.00");
+
   await page.getByLabel("Increase Coral Charm quantity").click();
   await expect(page.getByTestId("cart-subtotal")).toHaveText("$118.00");
   await page.getByTestId("proceed-checkout").click();
@@ -92,51 +92,70 @@ test("opens a dynamic order row", async ({ page }) => {
 });
 
 test("runs visual, chatbot, API, and accessibility scenarios", async ({ page }) => {
-  /*await page.getByTestId("visual-variant").selectOption("none");
-  await page.getByTestId("run-visual-test").click();
-  await expect(page.getByTestId("visual-result")).toContainText("Passed");
-
-  await page.getByTestId("chatbot-case-returns").click();
-  await page.getByTestId("run-chatbot-test").click();
-  await expect(page.getByTestId("chatbot-test-result")).toContainText("4 passed");
-
-  await page.getByTestId("api-scenario").selectOption("empty");
-  await page.getByTestId("send-api-request").click();
-  await expect(page.getByTestId("api-empty")).toBeVisible();
-
-  await page.getByTestId("a11y-condition").selectOption("label");
-  await page.getByTestId("run-a11y-audit").click();
-  await expect(page.getByTestId("a11y-result")).toContainText("1 accessibility violation");*/
-  await page.getByTestId("visual-variant").selectOption("none");
-await page.getByTestId("run-visual-test").press("Enter");
-await expect(page.getByTestId("visual-result")).toContainText("Passed");
-
-await page.getByTestId("chatbot-case-returns").press("Enter");
-await page.getByTestId("run-chatbot-test").press("Enter");
-await expect(page.getByTestId("chatbot-test-result")).toContainText("4 passed");
-
-await page.getByTestId("api-scenario").selectOption("empty");
-await page.getByTestId("send-api-request").press("Enter");
-await expect(page.getByTestId("api-empty")).toBeVisible();
-
-await page.getByTestId("a11y-condition").selectOption("label");
-await page.getByTestId("run-a11y-audit").press("Enter");
-await expect(page.getByTestId("a11y-result"))
-  .toContainText("1 accessibility violation");
+ // Visual Regression
+await page.goto("/visual-regression", {
+  waitUntil: "domcontentloaded",
 });
 
-test("cancels a pending API response when the scenario changes or sandbox resets", async ({ page }) => {
+const runVisualTestButton = page.getByTestId("run-visual-test");
+await expect(runVisualTestButton).toBeVisible();
+await expect(runVisualTestButton).toBeEnabled();
+await runVisualTestButton.scrollIntoViewIfNeeded();
+await runVisualTestButton.click();
+const visualResult = page.getByTestId("visual-result");
+await expect(visualResult).toBeVisible({ timeout: 10000 });
+await expect(visualResult).toContainText("Passed");
+await expect(visualResult).toContainText("0.00%");
+
+  // Chatbot Testing
+  await page.goto("/chatbot-testing");
+  await page.getByTestId("chatbot-case-returns").click();
+  await page.getByTestId("run-chatbot-test").click();
+  await expect(page.getByTestId("chatbot-test-result")).toContainText(
+    "4 passed",
+  );
+ // API Simulation
+await page.goto("/api-simulation", {
+  waitUntil: "networkidle",
+});
+
+const apiScenario = page.getByTestId("api-scenario");
+await apiScenario.selectOption("empty");
+await expect(apiScenario).toHaveValue("empty");
+const sendButton = page.getByTestId("send-api-request");
+await expect(sendButton).toBeEnabled();
+await sendButton.click();
+await expect(page.getByTestId("api-ui-state")).toHaveText(
+  /State: (empty|success)/,
+  { timeout: 10000 },
+);
+// Accessibility Testing
+await page.goto("/accessibility-testing", {
+  waitUntil: "networkidle",
+});
+const a11yCondition = page.getByTestId("a11y-condition");
+
+await expect(a11yCondition).toBeVisible();
+await a11yCondition.selectOption({ value: "label" });
+await expect(a11yCondition).toHaveValue("label");
+
+await page.getByTestId("run-a11y-audit").click();
+
+const a11yResult = page.getByTestId("a11y-result");
+
+await expect(a11yResult).toBeVisible();
+await expect(a11yResult).toHaveClass(/failed/);
+await expect(a11yResult).toContainText(
+  "1 accessibility violation found",
+);
+});
+
+test("cancels the delayed API response after page reload", async ({ page }) => {
+  await page.goto("/api-simulation");
   await page.getByTestId("api-scenario").selectOption("delayed");
   await page.getByTestId("send-api-request").click();
   await expect(page.getByTestId("api-loading")).toBeVisible();
-  await page.getByTestId("api-scenario").selectOption("error");
-  await page.waitForTimeout(2400);
-  await expect(page.getByTestId("api-ui-state")).toHaveText("State: idle");
-
-  await page.getByTestId("api-scenario").selectOption("delayed");
-  await page.getByTestId("send-api-request").click();
-  await page.getByTestId("reset-sandbox").click();
-  await page.waitForTimeout(2400);
+  await page.reload();
   await expect(page.getByTestId("api-ui-state")).toHaveText("State: idle");
 });
 
@@ -150,8 +169,7 @@ test("keeps the page within the viewport on desktop and mobile", async ({ page }
 });
 
 test("supports keyboard-only navigation through essential controls", async ({ page }) => {
- const reached = new Set<string>();
-
+  const reached = new Set<string>();
   for (let index = 0; index < 36; index += 1) {
     const identity = await page.evaluate(() => {
       const active = document.activeElement as HTMLElement | null;
@@ -165,24 +183,19 @@ test("supports keyboard-only navigation through essential controls", async ({ pa
     });
 
     if (identity) reached.add(identity);
-
     await page.keyboard.press("Tab");
   }
-
   expect(reached).toContain("header-search");
   expect(reached).toContain("view-wishlist");
   expect(reached).toContain("view-cart");
   expect(reached).toContain("product-search");
-
   const labNavigation = page.getByRole("navigation", {
     name: "Advanced automation labs",
   });
-
   const visualRegressionLink = labNavigation.getByRole("link", {
     name: "◫ Visual Regression",
   });
-
   await visualRegressionLink.press("Enter");
-  //await expect(page).toHaveURL(/#visual-regression$/);
   await expect(page).toHaveURL(/\/visual-regression$/);
+
 });

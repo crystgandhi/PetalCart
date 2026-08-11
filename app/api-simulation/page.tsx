@@ -10,6 +10,7 @@ import "./api-testing.css";
 export default function ApiSimulationPage() {
   const [apiMode, setApiMode] = useState("success");
   const [apiStatus, setApiStatus] = useState("idle");
+  const [isHydrated, setIsHydrated] = useState(false);
   const [apiElapsed, setApiElapsed] = useState(0);
   const apiTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
   const [currentUser, setCurrentUser] = useState<string | null>(null);
@@ -23,6 +24,7 @@ const [retryCount, setRetryCount] = useState(0);
 // Phase 6 – API Data Validation state
 const [validationScenario, setValidationScenario] = useState("valid-data");
 const [validationResult, setValidationResult] = useState("");
+
 
 // Phase 4 – Authentication and security test cases
 const securityTestCases = [
@@ -244,6 +246,11 @@ const dataValidationTestCases = [
         "Luxury arrangement with golden ranunculus, peach dahlias, white roses, eucalyptus, and seasonal greenery in a glass vase",
     },
   ];
+
+  useEffect(() => {
+  setIsHydrated(true);
+}, []);
+
   const updatedFlower = flowers[12];
   const flower = flowers.find((f) => f.id === "garden-glow");
   const runApiSimulation = () => {
@@ -531,13 +538,16 @@ const getValidationData = () => {
                     </option>
                   </select>
                 </label>
-                <button
-                  onClick={runApiSimulation}
-                  disabled={apiStatus === "loading"}
-                  data-testid="send-api-request"
-                >
-                  {apiStatus === "loading" ? "Requesting…" : "▶ Send request"}
-                </button>
+                
+<button
+  type="button"
+  onClick={runApiSimulation}
+  disabled={!isHydrated || apiStatus === "loading"}
+  data-testid="send-api-request"
+>
+  {apiStatus === "loading" ? "Requesting…" : "▶ Send request"}
+</button>
+
                 <div className="api-headers">
                   <h4>Request Headers</h4>
                   <pre data-testid="api-request-headers">

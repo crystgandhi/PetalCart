@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 export default function AccessibilityTestingPage() {
   const [a11yMode, setA11yMode] = useState("none");
   const [a11yRan, setA11yRan] = useState(false);
+  
 
   return (
     <>
@@ -60,6 +61,7 @@ export default function AccessibilityTestingPage() {
               </select>
             </label>
             <button
+             type="button"
               onClick={() => setA11yRan(true)}
               data-testid="run-a11y-audit"
             >
