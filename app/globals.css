@@ -3798,7 +3798,17 @@ footer button {
   color: #66756b;
   line-height: 1.7
 }
+.direct-lab-nav {
+  position: relative;
+  z-index: 1000;
+}
 
+.direct-lab-nav a {
+  position: relative;
+  z-index: 1001;
+  pointer-events: auto;
+  cursor: pointer;
+}
 .api-workbench {
   max-width: 1380px;
   margin: auto;
